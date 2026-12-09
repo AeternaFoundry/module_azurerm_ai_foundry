@@ -35,5 +35,15 @@ resource "azurerm_ai_foundry" "ai_foundries" {
       isolation_mode = managed_network.value.isolation_mode
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

@@ -25,6 +25,11 @@ Optional:
         - user_assigned_identity_id (optional)
     - managed_network (block):
         - isolation_mode (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -53,6 +58,101 @@ EOT
     managed_network = optional(object({
       isolation_mode = optional(string)
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        can(regex("^[a-zA-Z0-9][\\w-]{2,32}$", v.name))
+      )
+    ])
+    error_message = "[from validate.WorkspaceName: must match ^[a-zA-Z0-9][\\w-]{2,32}$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        length(v.resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        !endswith(v.resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        length(v.resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type)
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.managed_network == null || (v.managed_network.isolation_mode == null || (contains(["AllowInternetOutbound", "AllowOnlyApprovedOutbound", "Disabled"], v.managed_network.isolation_mode)))
+      )
+    ])
+    error_message = "must be one of: AllowInternetOutbound, AllowOnlyApprovedOutbound, Disabled"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.public_network_access == null || (contains(["Disabled", "Enabled"], v.public_network_access))
+      )
+    ])
+    error_message = "must be one of: Disabled, Enabled"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.description == null || (length(v.description) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.friendly_name == null || (length(v.friendly_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 23 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
