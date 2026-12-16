@@ -76,6 +76,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.ai_foundries : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -108,10 +116,58 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.ai_foundries : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.key_vault_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.storage_account_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
         contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type)
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.encryption == null || (v.encryption.user_assigned_identity_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.encryption.user_assigned_identity_id))))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.application_insights_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.application_insights_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.container_registry_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.container_registry_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -119,7 +175,15 @@ EOT
         v.managed_network == null || (v.managed_network.isolation_mode == null || (contains(["AllowInternetOutbound", "AllowOnlyApprovedOutbound", "Disabled"], v.managed_network.isolation_mode)))
       )
     ])
-    error_message = "must be one of: AllowInternetOutbound, AllowOnlyApprovedOutbound, Disabled"
+    error_message = "must be one of: \"AllowInternetOutbound\", \"AllowOnlyApprovedOutbound\", \"Disabled\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.ai_foundries : (
+        v.primary_user_assigned_identity == null || (can(regex("^(/[^/]+/[^/]+)+$", v.primary_user_assigned_identity)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -127,7 +191,7 @@ EOT
         v.public_network_access == null || (contains(["Disabled", "Enabled"], v.public_network_access))
       )
     ])
-    error_message = "must be one of: Disabled, Enabled"
+    error_message = "must be one of: \"Disabled\", \"Enabled\""
   }
   validation {
     condition = alltrue([
@@ -153,6 +217,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 23 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
